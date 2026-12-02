@@ -194,6 +194,11 @@ class UsersWP_Import_Export {
 
         $this->set_export_params( $_REQUEST );
 
+        if ( empty( $this->filename ) ) {
+            $response['msg'] = __( 'Export expired, please start the export again.', 'userswp' );
+            wp_send_json( $response );
+        }
+
         $return = $this->process_export_step();
         $done   = $this->get_export_status();
 
@@ -260,14 +265,18 @@ class UsersWP_Import_Export {
 	 */
 	private function get_export_temp_filename( $new = false ) {
 		$transient = 'uwp_export_users_temp_' . get_current_user_id();
-		$filename  = $new ? false : get_transient( $transient );
 
-		if ( ! $filename ) {
-			$filename = 'uwp-users-export-temp-' . wp_generate_password( 32, false ) . '.csv';
+		if ( ! $new ) {
+			$filename = get_transient( $transient );
 
-			set_transient( $transient, $filename, DAY_IN_SECONDS );
-			wp_schedule_single_event( time() + DAY_IN_SECONDS, 'uwp_delete_export_temp_file', array( $filename ) );
+			// An empty name aborts the export rather than resuming into a fresh, header-less file.
+			return is_string( $filename ) && preg_match( '/^uwp-users-export-temp-[A-Za-z0-9]{32}\.csv$/', $filename ) ? $filename : '';
 		}
+
+		$filename = 'uwp-users-export-temp-' . wp_generate_password( 32, false ) . '.csv';
+
+		set_transient( $transient, $filename, DAY_IN_SECONDS );
+		wp_schedule_single_event( time() + DAY_IN_SECONDS, 'uwp_delete_export_temp_file', array( $filename ) );
 
 		return $filename;
 	}
@@ -283,6 +292,9 @@ class UsersWP_Import_Export {
 		if ( 0 === strpos( $filename, 'uwp-users-export-temp-' ) ) {
 			wp_delete_file( $this->export_dir . $filename );
 		}
+
+		// Concurrent exports can lose their own scheduled events to a cron option race.
+		self::cleanup_export_temp_files();
 	}
 
 	/**
