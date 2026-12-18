@@ -127,7 +127,7 @@ class UWP_Button_Group_Widget extends WP_Super_Duper {
 
         $buttons = array();
         foreach($fields as $field){
-            if(!empty($user_meta->{$field}) && isset($field_info[$field]) && ! in_array( $field . '_privacy', $privacy )){
+            if(!empty($user_meta->{$field}) && isset($field_info[$field]) && '0' != $field_info[$field]->is_public && ! in_array( $field . '_privacy', $privacy )){
                 $buttons[$field] = $field_info[$field];
                 $buttons[$field]->url = esc_url($user_meta->{$field});
             }

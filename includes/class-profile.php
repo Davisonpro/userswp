@@ -938,8 +938,10 @@ class UsersWP_Profile {
 			'number'    => $number,
 			'offset'    => $offset,
 			'user_id'   => $user->ID,
-			'paged'     => $paged,
-			'post_type' => $post_type,
+			'paged'       => $paged,
+			'post_type'   => $post_type,
+			'status'      => 'approve',
+			'post_status' => 'publish',
 		);
 		// The Query
 		$the_query = new WP_Comment_Query();
