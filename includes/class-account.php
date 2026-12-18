@@ -108,7 +108,8 @@ class UsersWP_Account {
 
         global $uwp_notices;
 
-        $password = isset( $_POST['password'] ) ? sanitize_text_field( $_POST['password'] ) : '';
+        // Passwords are never sanitized.
+        $password = isset( $_POST['password'] ) ? (string) $_POST['password'] : '';
         $user_id  = get_current_user_id();
         $user     = get_user_by( 'id', $user_id );
 

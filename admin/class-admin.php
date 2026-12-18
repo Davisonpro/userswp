@@ -828,6 +828,22 @@ class UsersWP_Admin {
 		$is_admin   = isset( $_REQUEST['uwp_is_admin'] ) ? sanitize_text_field( $_REQUEST['uwp_is_admin'] ) : false;
 
 		if ( $user_id && 'uwp_resend' == $action && ! empty( $nonce ) && wp_verify_nonce( $nonce, 'uwp_resend' ) ) {
+			// The nonce is shared by all visitors, so limit resends per account.
+			if ( ! current_user_can( 'edit_users' ) ) {
+				if ( get_transient( 'uwp_resend_' . $user_id ) ) {
+					global $uwp_notices;
+					$uwp_notices[] = aui()->alert(
+						array(
+							'type'    => 'error',
+							'content' => __( 'An activation email was sent recently. Please wait a few minutes before trying again.', 'userswp' ),
+						)
+					);
+					return;
+				}
+
+				set_transient( 'uwp_resend_' . $user_id, 1, 5 * MINUTE_IN_SECONDS );
+			}
+
 			uwp_resend_activation_mail( $user_id );
 			if ( isset( $is_admin ) && $is_admin ) {
 				wp_redirect( add_query_arg( 'update', 'uwp_resend', admin_url( 'users.php' ) ) );

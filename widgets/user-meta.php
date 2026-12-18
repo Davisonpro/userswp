@@ -180,10 +180,12 @@ class UWP_User_Meta_Widget extends WP_Super_Duper {
             $css_class = $args['css_class'];
         }
 
-        $privacy = uwp_get_usermeta($user->ID, $key.'_privacy');
-
-        if (isset($privacy) && 'no' == $privacy) {
-            return $value;
+        // A field the user chose to hide is only shown to them and those who can edit them.
+        if ( isset( $field->is_public ) && '2' == $field->is_public && ! current_user_can( 'edit_user', $user->ID ) ) {
+            $hidden = array_filter( explode( ',', (string) uwp_get_usermeta( $user->ID, 'user_privacy', '' ) ) );
+            if ( in_array( $key . '_privacy', $hidden, true ) ) {
+                return '';
+            }
         }
 
         $obj = new UsersWP_Profile();
